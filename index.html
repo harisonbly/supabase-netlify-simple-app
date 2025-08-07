@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Simple Supabase Auth App</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; }
+  input, button { padding: 8px; margin: 5px 0; width: 100%; }
+  #user-details { margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<h1>Supabase Simple Auth</h1>
+
+<div id="auth-forms">
+
+  <h2>Sign Up</h2>
+  <input type="email" id="signup-email" placeholder="Email" />
+  <input type="password" id="signup-password" placeholder="Password" />
+  <button id="signup-btn">Sign Up</button>
+
+  <h2>Login</h2>
+  <input type="email" id="login-email" placeholder="Email" />
+  <input type="password" id="login-password" placeholder="Password" />
+  <button id="login-btn">Login</button>
+</div>
+
+<div id="user-details" style="display:none;">
+  <h2>Welcome, <span id="user-email"></span></h2>
+  <button id="logout-btn">Logout</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js/dist/supabase.min.js"></script>
+<script>
+  // Initialize Supabase client
+  const SUPABASE_URL = 'https://nokawdqskkcpolyvwwka.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5va2F3ZHFza2tjcG9seXZ3d2thIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTQ1NTcyMDUsImV4cCI6MjA3MDEzMzIwNX0.MzSgWIuKcS5o1spYesR1ZxCA7dbRoukuu0JDa8oBdcc';
+  const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const signupEmail = document.getElementById('signup-email');
+  const signupPassword = document.getElementById('signup-password');
+  const signupBtn = document.getElementById('signup-btn');
+
+  const loginEmail = document.getElementById('login-email');
+  const loginPassword = document.getElementById('login-password');
+  const loginBtn = document.getElementById('login-btn');
+
+  const userDetailsDiv = document.getElementById('user-details');
+  const userEmailSpan = document.getElementById('user-email');
+  const logoutBtn = document.getElementById('logout-btn');
+  const authFormsDiv = document.getElementById('auth-forms');
+
+  // Sign Up
+  signupBtn.addEventListener('click', async () => {
+    const email = signupEmail.value;
+    const password = signupPassword.value;
+    if (!email || !password) {
+      alert('Please provide both email and password for sign up.');
+      return;
+    }
+    const { user, error } = await supabase.auth.signUp({ email, password });
+    if (error) alert('Error: ' + error.message);
+    else alert('Sign up email sent! Please check your inbox.');
+  });
+
+  // Login
+  loginBtn.addEventListener('click', async () => {
+    const email = loginEmail.value;
+    const password = loginPassword.value;
+    if (!email || !password) {
+      alert('Please provide both email and password for login.');
+      return;
+    }
+    const { user, error } = await supabase.auth.signIn({ email, password });
+    if (error) alert('Error: ' + error.message);
+    else {
+      alert('Login successful!');
+      showUser(user);
+    }
+  });
+
+  // Logout
+  logoutBtn.addEventListener('click', async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) alert('Error: ' + error.message);
+    else {
+      alert('Logged out!');
+      showUser(null);
+    }
+  });
+
+  // Display user info or auth forms
+  function showUser(user) {
+    if (user) {
+      userEmailSpan.textContent = user.email;
+      userDetailsDiv.style.display = 'block';
+      authFormsDiv.style.display = 'none';
+    } else {
+      userDetailsDiv.style.display = 'none';
+      authFormsDiv.style.display = 'block';
+    }
+  }
+
+  // Check auth state on page load
+  supabase.auth.getUser().then(({ data: { user } }) => {
+    showUser(user);
+  });
+
+  // Listen to auth state changes (login/logout)
+  supabase.auth.onAuthStateChange((_event, session) => {
+    showUser(session?.user ?? null);
+  });
+
+</script>
+</body>
+</html>
